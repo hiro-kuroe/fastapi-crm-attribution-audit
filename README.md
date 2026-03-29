@@ -83,6 +83,8 @@ This sandbox was built to practice and demonstrate that exact investigation patt
     │   ├── schemas.py
     │   └── services.py
     ├── requirements.txt
+    ├── Dockerfile
+    ├── .dockerignore
     └── README.md
 
 ---
@@ -154,18 +156,36 @@ There is no actor, no strong hint, and no safe owner fallback.
 
 ## Run locally
 
-### 1. Install dependencies
+### 1. Clone the repository
+
+    git clone https://github.com/hiro-kuroe/fastapi-crm-attribution-audit
+    cd fastapi-crm-attribution-audit
+
+### 2. Create and activate a virtual environment
+
+#### Windows (cmd)
+
+    python -m venv venv
+    venv\Scripts\activate
+
+#### macOS / Linux
+
+    python3 -m venv venv
+    source venv/bin/activate
+
+### 3. Install dependencies
 
     pip install -r requirements.txt
 
-### 2. Start the API
+### 4. Start the API
 
     uvicorn app.main:app --reload
 
-### 3. Open Swagger UI
+### 5. Open Swagger UI
 
-    http://127.0.0.1:8000/docs
+    http://localhost:8000/docs
 
+---    
 
 ## Run with Docker
 
@@ -179,8 +199,53 @@ There is no actor, no strong hint, and no safe owner fallback.
 
 ### 3. Open Swagger UI
 
-    http://127.0.0.1:8000/docs
+    http://localhost:8000/docs
     
+---
+
+## Quick test flow in Swagger
+
+A simple way to test the attribution logic:
+
+### Step 1: Create a contact activity event
+
+Use `POST /events/contact-activity` with:
+
+    {
+      "external_event_id": "evt_002",
+      "external_lead_id": "lead_123",
+      "activity_type": "email",
+      "occurred_at": "2026-03-28T14:00:00",
+      "assigned_user_id_snapshot": "user_owner_1",
+      "actor_user_id": null,
+      "source": "crm_event"
+    }
+
+### Step 2: Create an audit hint
+
+Use `POST /audit-hints` with:
+
+    {
+      "external_lead_id": "lead_123",
+      "hint_type": "note_author",
+      "external_hint_user_id": "user_rep_9",
+      "hint_timestamp": "2026-03-28T14:01:00",
+      "confidence": 0.92
+    }
+
+### Step 3: Evaluate attribution
+
+Use `GET /audit/attribution/{external_event_id}` with:
+
+    evt_002
+
+Expected result:
+
+- `attribution_status: inferred`
+- `attributed_user_id: user_rep_9`
+
+This demonstrates the case where the event itself does not contain an actor ID, but a strong nearby audit hint allows attribution to be inferred.
+
 ---
 
 ## Current purpose
